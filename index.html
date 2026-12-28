@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Train brake curves</title>
+<meta name="description" content="Estimate and compare train braking distances by speed and grade, from digitised ARTC and TfNSW brake curves.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Train brake curves</h1>
+  <p>How far does a train need to stop? Set a speed and a grade to compare the ARTC and TfNSW standard brake curves.</p>
+</header>
+<main>
+<form id="controls" aria-label="Speed and grade">
+  <div class="field speed">
+    <label for="speed">Speed</label>
+    <div class="row"><input id="speedRange" type="range" min="5" max="170" step="1" aria-label="Speed slider"><span class="unit"><input id="speed" type="number" inputmode="numeric" min="5" max="170" step="1"> km/h</span></div>
+  </div>
+  <fieldset class="field">
+    <legend>Grade</legend>
+    <div class="row">
+      <div class="seg">
+        <label><input type="radio" name="dir" value="1"><span>Rising</span></label>
+        <label><input type="radio" name="dir" value="0"><span>Level</span></label>
+        <label><input type="radio" name="dir" value="-1"><span>Falling</span></label>
+      </div>
+      <span class="unit">1 in <input id="x" type="number" inputmode="numeric" min="30" step="1" aria-label="Grade, 1 in"> <span id="pct"></span></span>
+    </div>
+  </fieldset>
+  <div class="field">
+    <label for="allow">Adjust distance</label>
+    <span class="unit"><input id="allow" type="number" min="-50" max="100" step="1" aria-describedby="allowNote"> %</span>
+    <small id="allowNote">Use −15 on GE52A for the TfNSW train stop curve</small>
+  </div>
+</form>
+
+<section aria-labelledby="h-strip">
+  <h2 id="h-strip">Where each train must start braking</h2>
+  <div id="strip"></div>
+  <p class="note">Read from the published tables. Values between table entries are interpolated in a straight line. Nothing is estimated beyond a table’s speeds or grades.</p>
+</section>
+
+<section aria-labelledby="h-pick">
+  <h2 id="h-pick">Curves to compare</h2>
+  <p id="pickNote" class="note" aria-live="polite">Pick up to six.</p>
+  <div id="picker"></div>
+</section>
+
+<section aria-labelledby="h-chart">
+  <h2 id="h-chart">Speed against stopping distance</h2>
+  <div class="row chartbar">
+    <div class="seg" role="group" aria-label="Chart view">
+      <label><input type="radio" name="view" value="compare"><span>Compare curves</span></label>
+      <label><input type="radio" name="view" value="family"><span>One curve, all grades</span></label>
+    </div>
+    <select id="familyCurve" aria-label="Curve to show on all grades"></select>
+  </div>
+  <p id="chartTitle" class="charttitle"></p>
+  <div id="legend" class="legend"></div>
+  <div id="chart"></div>
+</section>
+
+<section aria-labelledby="h-table">
+  <div class="row head"><h2 id="h-table">Distances by speed</h2><button id="csv" type="button">Download this table</button></div>
+  <p id="tableCap" class="note"></p>
+  <div class="scroll"><table id="table"></table></div>
+</section>
+
+<section aria-labelledby="h-eq">
+  <h2 id="h-eq">Equations</h2>
+  <p>Each equation reproduces its published table to within 2% from 30 km/h up. V is speed in km/h, v is speed in m/s, and i is the slope (1/X, positive when rising).</p>
+  <div id="equations"></div>
+</section>
+
+<section aria-labelledby="h-data">
+  <h2 id="h-data">Data and sources</h2>
+  <ul class="files">
+    <li><a href="https://raw.githubusercontent.com/rafidmorshedi/train-brake-curves/main/data/brake_curves.csv">All curves (CSV)</a></li>
+    <li><a href="https://raw.githubusercontent.com/rafidmorshedi/train-brake-curves/main/data/equations.json">Equation parameters (JSON)</a></li>
+    <li><a href="https://github.com/rafidmorshedi/train-brake-curves">Repository and Python module</a></li>
+  </ul>
+  <ul class="notes">
+    <li>ARTC curves come from <a href="https://extranet.artc.com.au/docs/eng/signal/procedures/design/ESD-05-03.pdf">ESD-05-03</a>. TfNSW curves come from <a href="https://standards.transport.nsw.gov.au/search-standard-specific/?id=TBA%20-%200002393:2022">TS 04068:1.0</a>, formerly T HR RS 00830 ST.</li>
+    <li>ARTC’s GW16, GW30 and GW40 are different from TfNSW’s Modified GW16, GW30 and GW40. Check which one your line uses.</li>
+    <li>The equations printed in TS 04068 for GX2M and GX4M use a mass factor of 0.931, but the printed tables match 0.924. The GX4M table also matches a 3.5 second brake fill time, not the 1.6 seconds printed beside it. This site follows the tables.</li>
+    <li>GB Curve V was copied from a <a href="https://andypi.co.uk/2018/08/14/python-for-mechanical-engineers-rail-brake-distance-calculations/">blog post</a> quoting a withdrawn standard. It covers level track only and has not been checked.</li>
+  </ul>
+  <p class="warn">These are estimates for study and early design. Check the current standard before using a distance in signalling design or operations.</p>
+</section>
+</main>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
