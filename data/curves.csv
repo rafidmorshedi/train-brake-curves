@@ -1,0 +1,19 @@
+brake_curve,type,description,source,figure,source_url
+GE52,passenger,"Suburban set, crush load, trip stop, maximum distance",TfNSW TS 04068:1.0,Figure 5,https://standards.transport.nsw.gov.au/_entity/annotation/4975dec6-a435-ed11-9db1-000d3ae011f9
+GE52A,passenger,"Suburban set, trip stop, average distance",TfNSW TS 04068:1.0,Figure 7,https://standards.transport.nsw.gov.au/_entity/annotation/4975dec6-a435-ed11-9db1-000d3ae011f9
+GE62,passenger,"Suburban set, full service EP brake, maximum distance",TfNSW TS 04068:1.0,Figure 9,https://standards.transport.nsw.gov.au/_entity/annotation/4975dec6-a435-ed11-9db1-000d3ae011f9
+GX2M,passenger,"XPT, full seated load, trip stop, maximum distance",TfNSW TS 04068:1.0,Figure 13,https://standards.transport.nsw.gov.au/_entity/annotation/4975dec6-a435-ed11-9db1-000d3ae011f9
+GX4M,passenger,"XPT, full seated load, full service EP brake, maximum distance",TfNSW TS 04068:1.0,Figure 17,https://standards.transport.nsw.gov.au/_entity/annotation/4975dec6-a435-ed11-9db1-000d3ae011f9
+GE NG-FS-MAX,passenger,"M set ""New Generation Train"", full service, degraded condition, maximum distance",TfNSW TS 04068:1.0,Figure 19,https://standards.transport.nsw.gov.au/_entity/annotation/4975dec6-a435-ed11-9db1-000d3ae011f9
+Modified GW16,freight,"3/4 loaded Superfreighter, 2010 t, 900 m",TfNSW TS 04068:1.0,Figure 1,https://standards.transport.nsw.gov.au/_entity/annotation/4975dec6-a435-ed11-9db1-000d3ae011f9
+Modified GW30,freight,"3/4 loaded Superfreighter, 2760 t, 1280 m",TfNSW TS 04068:1.0,Figure 2,https://standards.transport.nsw.gov.au/_entity/annotation/4975dec6-a435-ed11-9db1-000d3ae011f9
+Modified GW40,freight,"3/4 loaded Superfreighter, 3480 t, 1600 m",TfNSW TS 04068:1.0,Figure 3,https://standards.transport.nsw.gov.au/_entity/annotation/4975dec6-a435-ed11-9db1-000d3ae011f9
+MSP120,passenger,"Self-propelled passenger train, up to 120 km/h",ARTC ESD-05-03,,https://extranet.artc.com.au/docs/eng/signal/procedures/design/ESD-05-03.pdf
+HSP160,passenger,"XPT, up to 160 km/h",ARTC ESD-05-03,,https://extranet.artc.com.au/docs/eng/signal/procedures/design/ESD-05-03.pdf
+GW10,freight,"Loaded coal train, up to 80 km/h",ARTC ESD-05-03,,https://extranet.artc.com.au/docs/eng/signal/procedures/design/ESD-05-03.pdf
+GW11,freight,Empty coal train,ARTC ESD-05-03,,https://extranet.artc.com.au/docs/eng/signal/procedures/design/ESD-05-03.pdf
+GW16,freight,"Superfreighter, 680 m",ARTC ESD-05-03,,https://extranet.artc.com.au/docs/eng/signal/procedures/design/ESD-05-03.pdf
+GW30,freight,"Superfreighter, 1200 m, 2760 t",ARTC ESD-05-03,,https://extranet.artc.com.au/docs/eng/signal/procedures/design/ESD-05-03.pdf
+GW40,freight,"Superfreighter, 1500 m, 3480 t",ARTC ESD-05-03,,https://extranet.artc.com.au/docs/eng/signal/procedures/design/ESD-05-03.pdf
+GW50,freight,"Superfreighter, 1800 m, loaded containers",ARTC ESD-05-03,,https://extranet.artc.com.au/docs/eng/signal/procedures/design/ESD-05-03.pdf
+GB Curve V,unverified,"Maximum distance on level track; values copied from a blog post, not checked against the standard","GB GMRT2043 (withdrawn), via andypi.co.uk",Appendix A,https://andypi.co.uk/2018/08/14/python-for-mechanical-engineers-rail-brake-distance-calculations/
