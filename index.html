@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Train brake curves</title>
-<meta name="description" content="Estimate and compare train braking distances by speed and grade, from digitised ARTC and TfNSW brake curves.">
+<meta name="description" content="Estimate and compare train braking distances by speed and grade, from digitised ARTC, TfNSW and RSSB brake curves.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
   <h1>Train brake curves</h1>
-  <p>How far does a train need to stop? Set a speed and a grade to compare the ARTC and TfNSW standard brake curves.</p>
+  <p>How far does a train need to stop? Set a speed and a grade to compare standard brake curves from Australia (ARTC and TfNSW) and Great Britain (RSSB).</p>
 </header>
 <main>
 <form id="controls" aria-label="Speed and grade">
   <div class="field speed">
     <label for="speed">Speed</label>
-    <div class="row"><input id="speedRange" type="range" min="5" max="170" step="1" aria-label="Speed slider"><span class="unit"><input id="speed" type="number" inputmode="numeric" min="5" max="170" step="1"> km/h</span></div>
+    <div class="row"><input id="speedRange" type="range" min="5" max="170" step="1" aria-label="Speed slider"><span class="unit"><input id="speed" type="number" inputmode="numeric" min="5" max="300" step="1"> km/h <span id="mph"></span></span></div>
   </div>
   <fieldset class="field">
     <legend>Grade</legend>
@@ -70,7 +70,7 @@
 
 <section aria-labelledby="h-eq">
   <h2 id="h-eq">Equations</h2>
-  <p>Each equation reproduces its published table to within 2% from 30 km/h up. V is speed in km/h, v is speed in m/s, and i is the slope (1/X, positive when rising).</p>
+  <p>Each equation reproduces its published table to within 2% from 30 km/h up. The freight equations are the STOPDIST model. V is speed in km/h, v is speed in m/s, and i is the slope (1/X, positive when rising).</p>
   <div id="equations"></div>
 </section>
 
@@ -79,13 +79,16 @@
   <ul class="files">
     <li><a href="https://raw.githubusercontent.com/rafidmorshedi/train-brake-curves/main/data/brake_curves.csv">All curves (CSV)</a></li>
     <li><a href="https://raw.githubusercontent.com/rafidmorshedi/train-brake-curves/main/data/equations.json">Equation parameters (JSON)</a></li>
-    <li><a href="https://github.com/rafidmorshedi/train-brake-curves">Repository and Python module</a></li>
+    <li><a href="https://github.com/rafidmorshedi/train-brake-curves#stopdist">STOPDIST for Python and JavaScript</a></li>
+    <li><a href="https://github.com/rafidmorshedi/train-brake-curves">Repository</a></li>
   </ul>
   <ul class="notes">
-    <li>ARTC curves come from <a href="https://extranet.artc.com.au/docs/eng/signal/procedures/design/ESD-05-03.pdf">ESD-05-03</a>. TfNSW curves come from <a href="https://standards.transport.nsw.gov.au/search-standard-specific/?id=TBA%20-%200002393:2022">TS 04068:1.0</a>, formerly T HR RS 00830 ST.</li>
+    <li>ARTC curves come from <a href="https://extranet.artc.com.au/docs/eng/signal/procedures/design/ESD-05-03.pdf">ESD-05-03</a>. TfNSW curves come from <a href="https://standards.transport.nsw.gov.au/search-standard-specific/?id=TBA%20-%200002393:2022">TS 04068:1.0</a>, formerly T HR RS 00830 ST. GB curves come from <a href="https://www.rssb.co.uk/standards-catalogue/CatalogueItem/GMRT2045-Iss-4">GMRT2045 Issue 4</a>.</li>
     <li>ARTC’s GW16, GW30 and GW40 are different from TfNSW’s Modified GW16, GW30 and GW40. Check which one your line uses.</li>
     <li>The equations printed in TS 04068 for GX2M and GX4M use a mass factor of 0.931, but the printed tables match 0.924. The GX4M table also matches a 3.5 second brake fill time, not the 1.6 seconds printed beside it. This site follows the tables.</li>
-    <li>GB Curve V was copied from a <a href="https://andypi.co.uk/2018/08/14/python-for-mechanical-engineers-rail-brake-distance-calculations/">blog post</a> quoting a withdrawn standard. It covers level track only and has not been checked.</li>
+    <li>GB Curves V, W and Y are signal spacing distances, not train performance. The other GB curves up to 125 mile/h are those distances divided by a safety factor of 1.1 to 1.2.</li>
+    <li>GB Curves A1 and B1 are shorter at 105 mile/h than at 100 mile/h. The standard changes its safety factor there, so this is not a mistake in the data.</li>
+    <li>Below 40 mile/h the standard gives the GB B and C curves for guidance only, and trains must meet Curve W or Y instead.</li>
   </ul>
   <p class="warn">These are estimates for study and early design. Check the current standard before using a distance in signalling design or operations.</p>
 </section>
