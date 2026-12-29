@@ -16,10 +16,10 @@ import brakecurves as bc
 
 ARTC = "ARTC ESD-05-03"
 TF = "TfNSW TS 04068:1.0"
-GB = "GB GMRT2043 (withdrawn), via andypi.co.uk"
+GB = "RSSB GMRT2045 Issue 4"
 URL = {ARTC: "https://extranet.artc.com.au/docs/eng/signal/procedures/design/ESD-05-03.pdf",
        TF: "https://standards.transport.nsw.gov.au/_entity/annotation/4975dec6-a435-ed11-9db1-000d3ae011f9",
-       GB: "https://andypi.co.uk/2018/08/14/python-for-mechanical-engineers-rail-brake-distance-calculations/"}
+       GB: "https://www.rssb.co.uk/standards-catalogue/CatalogueItem/GMRT2045-Iss-4"}
 P, F = T.GRADES_PASSENGER, T.GRADES_FREIGHT
 
 # name: (type, description, source, figure)
@@ -41,7 +41,17 @@ META = {
  "GW30": ("freight", "Superfreighter, 1200 m, 2760 t", ARTC, ""),
  "GW40": ("freight", "Superfreighter, 1500 m, 3480 t", ARTC, ""),
  "GW50": ("freight", "Superfreighter, 1800 m, loaded containers", ARTC, ""),
- "GB Curve V": ("unverified", "Maximum distance on level track; values copied from a blog post, not checked against the standard", GB, "Appendix A"),
+ "GB Curve V": ("signal spacing", "Signal spacing, GKRT0075 Appendix A routes; also the service braking limit for freight trains", GB, "Figure 1"),
+ "GB Curve A1": ("train", "Existing (ex-BR) locomotives, Appendix A routes", GB, "Figure 1"),
+ "GB Curve A2": ("train", "New locomotives up to 110 mile/h, Appendix A routes", GB, "Figure 1"),
+ "GB Curve W": ("signal spacing", "Signal spacing, GKRT0075 Appendix B routes", GB, "Figure 2"),
+ "GB Curve B1": ("train", "Hauled, fixed formation and tread braked multiple unit trains with any ex-BR vehicles, Appendix A or B routes", GB, "Figure 2"),
+ "GB Curve B2": ("train", "New hauled and fixed formation trains up to 110 mile/h, Appendix A or B routes", GB, "Figure 2"),
+ "GB Curve B3": ("train", "Multiple units up to 100 mile/h, disc braked or new tread braked, Appendix A or B routes", GB, "Figure 2"),
+ "GB Curve Y": ("signal spacing", "Signal spacing, GKRT0075 Appendix C routes", GB, "Figure 3"),
+ "GB Curve C1": ("train", "Disc braked hauled and fixed formation trains, Appendix C routes", GB, "Figure 3"),
+ "GB Curve C2": ("train", "Disc braked multiple units, Appendix C routes", GB, "Figure 3"),
+ "GB Curve D1": ("train", "Trains running above 125 mile/h", GB, "Figure 4"),
 }
 
 rows = {}
@@ -54,8 +64,11 @@ ws = openpyxl.load_workbook(ROOT / "ESD-05-03_brake_tables.xlsx", data_only=True
 for c, v, g, d in ws.iter_rows(min_row=2, values_only=True):
     if c:
         rows.setdefault(c, []).append((v, 0 if g == "Level" else int(g), d))
-MPH, CV = [20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70], [195, 281, 401, 532, 669, 829, 916, 990, 1058, 1116, 1218]
-rows["GB Curve V"] = [(round(m * 1.609344, 1), 0, d) for m, d in zip(MPH, CV)]
+kph = lambda mph: round(mph * 1.609344, 2)
+for c, dist in T.GB.items():
+    mph = T.GB_MPH_D1 if c == "D1" else T.GB_MPH
+    assert len(mph) == len(dist), c
+    rows["GB Curve " + c] = [(kph(m), 0, d) for m, d in zip(mph, dist)]
 assert set(rows) == set(META)
 
 HEAD = ["brake_curve", "speed_kph", "grade_1_in_x", "stopping_distance_m"]
@@ -65,8 +78,14 @@ def write(fn, names):
         for n in names:
             for r in rows[n]: w.writerow([n, *r])
 write("brake_curves.csv", META)
-for fn, src in [("artc_esd-05-03.csv", ARTC), ("tfnsw_ts-04068.csv", TF), ("gb_curve_v_unverified.csv", GB)]:
+for fn, src in [("artc_esd-05-03.csv", ARTC), ("tfnsw_ts-04068.csv", TF)]:
     write(fn, [n for n in META if META[n][2] == src])
+# the GB file keeps the published mile/h, and marks the values the standard greys out as guidance
+with open(ROOT / "data" / "gb_gmrt2045.csv", "w", newline="") as fh:
+    w = csv.writer(fh, lineterminator="\n"); w.writerow(["brake_curve", "speed_mph", *HEAD[1:], "guidance_only"])
+    for c, dist in T.GB.items():
+        for m, d in zip(T.GB_MPH_D1 if c == "D1" else T.GB_MPH, dist):
+            w.writerow(["GB Curve " + c, m, kph(m), 0, d, int(c in ("B1", "B2", "B3", "C1", "C2") and m <= 35)])
 with open(ROOT / "data" / "curves.csv", "w", newline="") as fh:
     w = csv.writer(fh, lineterminator="\n")
     w.writerow(["brake_curve", "type", "description", "source", "figure", "source_url"])
@@ -83,14 +102,19 @@ def closed(n, t, tab=None, poly=None):
     else: e.update(decel_speeds_kph=[r[1] for r in tab], decel_mps2=[r[0] for r in tab])
     return e
 
-def fit_closed(n):
+def fit_closed(n, terms=4, t_min=-np.inf):
     V, i, D = arr(n)
     def f(p):
-        a = p[1] + p[2]*V/100 + p[3]*(V/100)**2 + p[4]*(V/100)**3
+        a = sum(c*(V/100)**k for k, c in enumerate(p[1:]))
         v = V/3.6
         return (v*p[0] + v*v/(2*(a + bc.G*i)) - D) / (1 + .01*D)
-    p = least_squares(f, [1, .7, 0, 0, 0]).x
+    p = least_squares(f, [1, .7] + [0]*(terms-1), bounds=([t_min] + [-np.inf]*terms, np.inf)).x
     return closed(n, round(p[0], 3), poly=[float(f"{c/100**k:.5g}") for k, c in enumerate(p[1:])])
+
+def fit_level(n, terms):
+    e = fit_closed(n, terms, 0)
+    e["level_speeds_kph"] = [rows[n][0][0], rows[n][-1][0]]
+    return e
 
 def sim(V, i, p, dt=.25):
     v, s, t = V/3.6, np.zeros_like(V), 0
@@ -120,18 +144,21 @@ EQ = {
  "GX2M": closed("GX2M", 1.75, poly=published_poly(.375532230300752, .024562565538061, -.000292257854427, .000001398416892, -.000000002436861)),
  "GX4M": closed("GX4M", 1.75, poly=published_poly(.687805657879719, .016074354145492, -.000242326016699, .000001400697102, -.000000002889141)),
  "MSP120": fit_closed("MSP120"), "HSP160": fit_closed("HSP160"),
+ # V and W are signal spacings with flat steps, and A and B are fixed ratios of them, so none is fitted
+ "GB Curve Y": fit_level("GB Curve Y", 4), "GB Curve C1": fit_level("GB Curve C1", 4),
+ "GB Curve C2": fit_level("GB Curve C2", 4), "GB Curve D1": fit_level("GB Curve D1", 3),
 }
 for n, m in META.items():
     if m[0] == "freight": EQ[n] = fit_freight(n)
 EQ = {n: EQ[n] for n in META if n in EQ}
 for n, e in EQ.items():
-    f = bc.closed_form if e["form"] == "closed" else bc.stopdist
-    L = [(v, d, f(e, v, bc.slope(g)) - d) for v, g, d in rows[n]]
+    f = (lambda v, g: bc.closed_form(e, v, bc.slope(g))) if e["form"] == "closed" else (lambda v, g: bc.stopdist_form(e, v, g))
+    L = [(v, d, float(f(v, g) - d)) for v, g, d in rows[n]]
     hi = [(abs(r)/d, abs(r)) for v, d, r in L if v >= 30]
     e["error"] = {"from_30_kph_max_pct": round(100*max(h[0] for h in hi), 1),
                   "from_30_kph_mean_pct": round(100*sum(h[0] for h in hi)/len(hi), 2),
                   "from_30_kph_max_m": round(max(h[1] for h in hi), 1),
-                  "below_30_kph_max_m": round(max(abs(r) for v, d, r in L if v < 30), 1)}
+                  "below_30_kph_max_m": round(max(abs(r) for v, d, r in L if v < 30), 1) if L[0][0] < 30 else None}
     print(f"{n:14s} {e['form']:8s} {e['error']}")
 forms = {
  "closed": "D = v*t + v^2 / (2*(a(V) + 9.8*i)); v = V/3.6 m/s, i = slope (1/X, rising positive), a(V) from decel_poly (ascending powers of V in km/h) or by linear interpolation of decel_mps2 over decel_speeds_kph",

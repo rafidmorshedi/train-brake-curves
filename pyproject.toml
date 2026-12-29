@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stopdist"
+version = "0.1.0"
+description = "Train braking distance by stepping a stop through time"
+readme = "README.md"
+requires-python = ">=3.8"
+urls = { Homepage = "https://github.com/rafidmorshedi/train-brake-curves" }
+
+# brakecurves.py reads data/, so it is used from a clone and not installed
+[tool.setuptools]
+py-modules = ["stopdist"]

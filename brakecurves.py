@@ -1,4 +1,4 @@
-"""Train stopping distances from digitised Australian brake curves.
+"""Train stopping distances from digitised Australian and British brake curves.
 
     from brakecurves import table_distance, equation_distance
     table_distance("GE62", 100, 0)       # 703.0  read from the published table
@@ -14,8 +14,10 @@ from bisect import bisect_right
 from functools import lru_cache
 from pathlib import Path
 
+from stopdist import G, stopping_distance
+
 DATA = Path(__file__).resolve().parent / "data"
-G = 9.8  # m/s2; the value that reproduces the TfNSW tables
+TOL = 0.01  # km/h, so that speeds converted from mile/h match the table
 
 
 def slope(grade_1_in_x):
@@ -59,9 +61,10 @@ def table_distance(curve, speed_kph, grade_1_in_x=0):
 
     def at(s):
         col = dict(grades[s])
-        col.setdefault(0.0, 0.0)
+        if min(col) <= 10:  # the GB tables start at 32 or 209 km/h, too far from zero to join up
+            col.setdefault(0.0, 0.0)
         v = sorted(col)
-        if not 0 <= speed_kph <= v[-1]:
+        if not v[0] - TOL <= speed_kph <= v[-1] + TOL:
             raise ValueError(f"{curve}: {speed_kph} km/h is outside the table")
         return interp(speed_kph, v, [col[x] for x in v])
 
@@ -82,24 +85,20 @@ def closed_form(eq, speed_kph, i):
     return v * eq["t_s"] + v * v / (2 * (a + G * i))
 
 
-def stopdist(eq, speed_kph, i, dt=0.25):
-    """Step-by-step stop with deceleration building up linearly over build_up_s."""
-    xs = eq["decel_speeds_kph"]
-    v, s, t = speed_kph / 3.6, 0.0, 0.0
-    while v > 0:
-        a = interp(v * 3.6, xs, eq["decel_mps2"]) * min(1, (t + dt / 2) / eq["build_up_s"]) + G * i
-        nv = v - a * dt
-        if nv <= 0:
-            s += v * v / (2 * a)
-            break
-        s += (v + nv) / 2 * dt
-        v, t = nv, t + dt
-        if t > 900:
-            raise ValueError("train does not stop on this grade")
-    return eq["allowance"] * s + eq["end_term"] / (eq["decel_mps2"][0] + G * i)
+def stopdist_form(eq, speed_kph, grade_1_in_x):
+    return stopping_distance(
+        speed_kph, grade_1_in_x, build_up_s=eq["build_up_s"], allowance=eq["allowance"], end_term=eq["end_term"],
+        decel=list(zip(eq["decel_speeds_kph"], eq["decel_mps2"])))
 
 
 def equation_distance(curve, speed_kph, grade_1_in_x=0):
+    """Distance from the fitted equation. GB equations cover level track and
+    their published speeds only, and raise ValueError elsewhere."""
     eq = load_equations()[curve]
-    f = closed_form if eq["form"] == "closed" else stopdist
-    return f(eq, speed_kph, slope(grade_1_in_x))
+    if "level_speeds_kph" in eq:
+        lo, hi = eq["level_speeds_kph"]
+        if grade_1_in_x or not lo - TOL <= speed_kph <= hi + TOL:
+            raise ValueError(f"{curve}: the equation covers level track from {lo} to {hi} km/h")
+    if eq["form"] == "closed":
+        return closed_form(eq, speed_kph, slope(grade_1_in_x))
+    return stopdist_form(eq, speed_kph, grade_1_in_x)

@@ -16,4 +16,14 @@ GW16,freight,"Superfreighter, 680 m",ARTC ESD-05-03,,https://extranet.artc.com.a
 GW30,freight,"Superfreighter, 1200 m, 2760 t",ARTC ESD-05-03,,https://extranet.artc.com.au/docs/eng/signal/procedures/design/ESD-05-03.pdf
 GW40,freight,"Superfreighter, 1500 m, 3480 t",ARTC ESD-05-03,,https://extranet.artc.com.au/docs/eng/signal/procedures/design/ESD-05-03.pdf
 GW50,freight,"Superfreighter, 1800 m, loaded containers",ARTC ESD-05-03,,https://extranet.artc.com.au/docs/eng/signal/procedures/design/ESD-05-03.pdf
-GB Curve V,unverified,"Maximum distance on level track; values copied from a blog post, not checked against the standard","GB GMRT2043 (withdrawn), via andypi.co.uk",Appendix A,https://andypi.co.uk/2018/08/14/python-for-mechanical-engineers-rail-brake-distance-calculations/
+GB Curve V,signal spacing,"Signal spacing, GKRT0075 Appendix A routes; also the service braking limit for freight trains",RSSB GMRT2045 Issue 4,Figure 1,https://www.rssb.co.uk/standards-catalogue/CatalogueItem/GMRT2045-Iss-4
+GB Curve A1,train,"Existing (ex-BR) locomotives, Appendix A routes",RSSB GMRT2045 Issue 4,Figure 1,https://www.rssb.co.uk/standards-catalogue/CatalogueItem/GMRT2045-Iss-4
+GB Curve A2,train,"New locomotives up to 110 mile/h, Appendix A routes",RSSB GMRT2045 Issue 4,Figure 1,https://www.rssb.co.uk/standards-catalogue/CatalogueItem/GMRT2045-Iss-4
+GB Curve W,signal spacing,"Signal spacing, GKRT0075 Appendix B routes",RSSB GMRT2045 Issue 4,Figure 2,https://www.rssb.co.uk/standards-catalogue/CatalogueItem/GMRT2045-Iss-4
+GB Curve B1,train,"Hauled, fixed formation and tread braked multiple unit trains with any ex-BR vehicles, Appendix A or B routes",RSSB GMRT2045 Issue 4,Figure 2,https://www.rssb.co.uk/standards-catalogue/CatalogueItem/GMRT2045-Iss-4
+GB Curve B2,train,"New hauled and fixed formation trains up to 110 mile/h, Appendix A or B routes",RSSB GMRT2045 Issue 4,Figure 2,https://www.rssb.co.uk/standards-catalogue/CatalogueItem/GMRT2045-Iss-4
+GB Curve B3,train,"Multiple units up to 100 mile/h, disc braked or new tread braked, Appendix A or B routes",RSSB GMRT2045 Issue 4,Figure 2,https://www.rssb.co.uk/standards-catalogue/CatalogueItem/GMRT2045-Iss-4
+GB Curve Y,signal spacing,"Signal spacing, GKRT0075 Appendix C routes",RSSB GMRT2045 Issue 4,Figure 3,https://www.rssb.co.uk/standards-catalogue/CatalogueItem/GMRT2045-Iss-4
+GB Curve C1,train,"Disc braked hauled and fixed formation trains, Appendix C routes",RSSB GMRT2045 Issue 4,Figure 3,https://www.rssb.co.uk/standards-catalogue/CatalogueItem/GMRT2045-Iss-4
+GB Curve C2,train,"Disc braked multiple units, Appendix C routes",RSSB GMRT2045 Issue 4,Figure 3,https://www.rssb.co.uk/standards-catalogue/CatalogueItem/GMRT2045-Iss-4
+GB Curve D1,train,Trains running above 125 mile/h,RSSB GMRT2045 Issue 4,Figure 4,https://www.rssb.co.uk/standards-catalogue/CatalogueItem/GMRT2045-Iss-4

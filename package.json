@@ -1,0 +1,10 @@
+{
+  "name": "stopdist",
+  "version": "0.1.0",
+  "description": "Train braking distance by stepping a stop through time",
+  "license": "MIT",
+  "type": "module",
+  "exports": "./stopdist.js",
+  "files": ["stopdist.js"],
+  "repository": "github:rafidmorshedi/train-brake-curves"
+}

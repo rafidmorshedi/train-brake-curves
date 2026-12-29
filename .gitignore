@@ -1,2 +1,5 @@
 source_docs/
 __pycache__/
+build/
+*.egg-info/
+node_modules/

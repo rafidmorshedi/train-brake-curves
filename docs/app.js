@@ -1,6 +1,6 @@
 "use strict";
 const C = BRAKE_DATA.curves, NAMES = Object.keys(C), $ = id => document.getElementById(id);
-const SLOTS = 6, slope = x => x === 0 ? 0 : 1 / x;
+const SLOTS = 6, V_MAX = 300, slope = x => x === 0 ? 0 : 1 / x;
 const st = { v: 100, dir: 0, x: 100, allow: 0, sel: ["GE62", "GX4M", "Modified GW16"], view: "compare", fam: "GE62" };
 let slot = {}; // curve -> colour slot, kept while the curve stays selected
 
@@ -14,10 +14,11 @@ const adj = d => d * (1 + st.allow / 100);
 // Linear in speed and in slope. Returns {d} or {why}.
 function distance(name, v, g) {
   const c = C[name], i = slope(g), s = c.grades.map(slope); // s runs high to low
-  const top = c.speeds[c.speeds.length - 1];
+  const top = c.speeds[c.speeds.length - 1], low = c.speeds[0] > 10 ? c.speeds[0] : 0; // GB tables start too fast to join up to zero
   if (v > top) return { why: `table stops at ${fmt(top)} km/h` };
   if (i > s[0] + 1e-12 || i < s[s.length - 1] - 1e-12)
     return { why: c.grades.length === 1 ? "level track only" : `table stops at 1 in ${Math.abs(c.grades[0])}` };
+  if (v < low) return { why: `table starts at ${fmt(low)} km/h` };
   const col = k => {
     let v0 = 0, d0 = 0;
     for (let r = 0; r < c.speeds.length; r++) {
@@ -57,7 +58,7 @@ function strip() {
 
 function picker() {
   const groups = [["TfNSW passenger", n => C[n].source.startsWith("TfNSW") && C[n].type === "passenger"], ["TfNSW freight", n => C[n].source.startsWith("TfNSW") && C[n].type === "freight"],
-    ["ARTC passenger", n => C[n].source.startsWith("ARTC") && C[n].type === "passenger"], ["ARTC freight", n => C[n].source.startsWith("ARTC") && C[n].type === "freight"], ["Great Britain, unverified", n => C[n].type === "unverified"]];
+    ["ARTC passenger", n => C[n].source.startsWith("ARTC") && C[n].type === "passenger"], ["ARTC freight", n => C[n].source.startsWith("ARTC") && C[n].type === "freight"], ["Great Britain, trains (level track)", n => C[n].type === "train"], ["Great Britain, signal spacing (level track)", n => C[n].type === "signal spacing"]];
   $("picker").replaceChildren(...groups.map(([t, f]) => el("div", {}, el("h3", { textContent: t }), el("div", { className: "chips" }, ...NAMES.filter(f).map(n => {
     const inp = el("input", { type: "checkbox", value: n }), sp = el("span", { textContent: n }), l = el("label", { className: "chip", title: C[n].desc }, inp, sp);
     inp.addEventListener("change", () => { st.sel = inp.checked ? [...st.sel, n] : st.sel.filter(m => m !== n); render(); });
@@ -81,7 +82,7 @@ function series() {
 }
 function niceStep(max, n) { const r = max / n, p = 10 ** Math.floor(Math.log10(r)); return [1, 2, 5, 10].map(k => k * p).find(k => k >= r); }
 function chart() {
-  const box = $("chart"), S = series().filter(s => !distance(s.name, 5, s.g).why), W = box.clientWidth || 600, H = Math.round(Math.min(520, Math.max(340, W * .6)));
+  const box = $("chart"), S = series().filter(s => !distance(s.name, C[s.name].speeds.at(-1), s.g).why), W = box.clientWidth || 600, H = Math.round(Math.min(520, Math.max(340, W * .6)));
   const fam = st.view === "family", a = st.allow ? `, adjusted ${st.allow > 0 ? "+" : "−"}${Math.abs(st.allow)}%` : "";
   $("chartTitle").textContent = fam ? `${st.fam}: ${C[st.fam].desc}${a}` : `Selected curves on ${gradeText(grade())}${a}`;
   $("familyCurve").hidden = !fam;
@@ -90,13 +91,13 @@ function chart() {
   $("legend").replaceChildren(...leg.map(([c, t]) => { const k = el("i", { className: "key" }); k.style.background = c; return el("span", {}, k, t); }));
   box.replaceChildren();
   if (!S.length) { box.append(el("p", { className: "note", style: "padding:1rem", textContent: st.sel.length ? "None of the selected curves covers this grade." : "Pick a curve to draw it here." })); return; }
-  S.forEach(s => { const sp = C[s.name].speeds; s.pts = [[0, 0], ...sp.map(v => [adj(distance(s.name, v, s.g).d), v])]; s.end = s.pts[s.pts.length - 1]; });
+  S.forEach(s => { const sp = C[s.name].speeds; s.pts = [...(sp[0] > 10 ? [] : [[0, 0]]), ...sp.map(v => [adj(distance(s.name, v, s.g).d), v])]; s.end = s.pts[s.pts.length - 1]; });
   const dMax = Math.max(...S.map(s => s.end[0])), vMax = Math.ceil(Math.max(...S.map(s => s.end[1])) / 20) * 20;
   const step = niceStep(dMax, W < 500 ? 4 : 8), xMax = Math.ceil(dMax / step) * step, m = { l: 44, r: 18, t: 16, b: 46 };
   const X = d => m.l + d / xMax * (W - m.l - m.r), Y = v => H - m.b - v / vMax * (H - m.t - m.b);
   const g = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", tabindex: 0, "aria-label": $("chartTitle").textContent + ". Values are in the table below. Use the up and down arrow keys to read distances." });
   for (let d = 0; d <= xMax + 1e-6; d += step) { g.append(svg("line", { x1: X(d), x2: X(d), y1: m.t, y2: H - m.b, stroke: "var(--grid)" }), svg("text", { x: X(d), y: H - m.b + 17, "text-anchor": d + step > xMax ? "end" : "middle" }, fmt(d))); }
-  for (let v = 0; v <= vMax; v += 20) { g.append(svg("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: v ? "var(--grid)" : "var(--steel)" }), svg("text", { x: m.l - 7, y: Y(v) + 4, "text-anchor": "end" }, v)); }
+  for (let v = 0; v <= vMax; v += vMax > 200 ? 50 : 20) { g.append(svg("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: v ? "var(--grid)" : "var(--steel)" }), svg("text", { x: m.l - 7, y: Y(v) + 4, "text-anchor": "end" }, v)); }
   g.append(svg("text", { x: (m.l + W - m.r) / 2, y: H - 8, "text-anchor": "middle" }, "Stopping distance (m)"), svg("text", { x: 12, y: (m.t + H - m.b) / 2, transform: `rotate(-90 12 ${(m.t + H - m.b) / 2})`, "text-anchor": "middle" }, "Speed (km/h)"));
   S.forEach(s => g.append(svg("path", { d: "M" + s.pts.map(p => X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("L"), fill: "none", stroke: s.stroke, "stroke-width": s.w, "stroke-linejoin": "round", "stroke-linecap": "round" })));
   if (!fam && S.length <= 4) { // name lines at their ends where there is room
@@ -154,32 +155,32 @@ function equations() {
   $("equations").replaceChildren(...NAMES.filter(n => C[n].eq).map(n => {
     const e = C[n].eq, L = [], knots = e.decel_speeds_kph && e.decel_speeds_kph.map((v, k) => `${v} km/h: ${e.decel_mps2[k]}`).join(", ");
     if (e.form === "closed") {
-      L.push(`D = ${e.t_s} v + v² ÷ 2(a + 9.8 i)`);
+      L.push(`D = ${e.t_s ? e.t_s + " v + " : ""}v² ÷ 2${e.level_speeds_kph ? "a" : "(a + 9.8 i)"}`);
       if (e.decel_poly) L.push("a = " + e.decel_poly.map((c, k) => (k ? (c < 0 ? " − " : " + ") + num(Math.abs(c)) : num(c)) + ["", " V", " V²", " V³", " V⁴"][k]).join(""));
       else L.push(`a (m/s²), straight line between: ${knots}`);
     } else {
       L.push(`dv/dt = −(a × min(1, t ÷ ${e.build_up_s}) + 9.8 i), stepped from v to 0 to give distance s`, `D = ${e.allowance} s + ${e.end_term} ÷ (${e.decel_mps2[0]} + 9.8 i)`, `a (m/s²), straight line between: ${knots}`);
     }
-    return el("details", {}, el("summary", {}, n, el("em", { textContent: `within ${e.error.from_30_kph_max_pct}%, or ${Math.ceil(e.error.below_30_kph_max_m)} m under 30 km/h` })), el("div", { className: "eq" }, ...L.map(t => el("p", { textContent: t }))));
+    return el("details", {}, el("summary", {}, n, el("em", { textContent: e.level_speeds_kph ? `within ${e.error.from_30_kph_max_pct}%, level track, ${fmt(e.level_speeds_kph[0])} to ${fmt(e.level_speeds_kph[1])} km/h` : `within ${e.error.from_30_kph_max_pct}%, or ${Math.ceil(e.error.below_30_kph_max_m)} m under 30 km/h` })), el("div", { className: "eq" }, ...L.map(t => el("p", { textContent: t }))));
   }));
 }
 
 function save() { const p = new URLSearchParams({ v: st.v, g: grade(), a: st.allow, c: st.sel.join("|") }); try { history.replaceState(null, "", "#" + p); } catch { /* preview frames */ } }
 function restore() {
   const p = new URLSearchParams(location.hash.slice(1)), n = (k, lo, hi) => { const x = parseFloat(p.get(k)); return p.has(k) && x >= lo && x <= hi ? x : null; };
-  st.v = n("v", 5, 170) ?? st.v; st.allow = n("a", -50, 100) ?? st.allow;
+  st.v = n("v", 5, V_MAX) ?? st.v; st.allow = n("a", -50, 100) ?? st.allow;
   const g = n("g", -1e5, 1e5); if (g != null && (g === 0 || Math.abs(g) >= 30)) { st.dir = Math.sign(g); if (g) st.x = Math.abs(g); }
   if (p.has("c")) st.sel = p.get("c").split("|").filter(c => c in C).slice(0, SLOTS);
 }
 function render() {
-  assignSlots(); $("speedRange").value = st.v; if (document.activeElement !== $("speed")) $("speed").value = st.v;
+  assignSlots(); $("speedRange").max = Math.max(170, st.v, ...st.sel.map(n => Math.min(V_MAX, Math.floor(C[n].speeds.at(-1))))); $("speedRange").value = st.v; $("mph").textContent = st.sel.some(n => n.startsWith("GB")) ? `(${Math.round(st.v / 1.609344)} mile/h)` : ""; if (document.activeElement !== $("speed")) $("speed").value = st.v;
   if (document.activeElement !== $("x")) $("x").value = st.x; if (document.activeElement !== $("allow")) $("allow").value = st.allow;
   $("x").disabled = st.dir === 0; $("pct").textContent = st.dir === 0 ? "" : `(${(100 / st.x).toFixed(2)}%)`;
   document.querySelector(`[name=dir][value="${st.dir}"]`).checked = true; document.querySelector(`[name=view][value=${st.view}]`).checked = true; $("familyCurve").value = st.fam;
   strip(); syncPicker(); chart(); table(); save();
 }
 const bindNum = (id, key, lo, hi) => { $(id).addEventListener("input", () => { const x = parseFloat($(id).value); if (x >= lo && x <= hi) { st[key] = x; render(); } }); $(id).addEventListener("change", () => { let x = parseFloat($(id).value); if (isNaN(x)) x = st[key]; st[key] = Math.min(hi, Math.max(lo, x)); $(id).value = st[key]; render(); }); };
-bindNum("speed", "v", 5, 170); bindNum("x", "x", 30, 100000); bindNum("allow", "allow", -50, 100);
+bindNum("speed", "v", 5, V_MAX); bindNum("x", "x", 30, 100000); bindNum("allow", "allow", -50, 100);
 $("speedRange").addEventListener("input", e => { st.v = +e.target.value; $("speed").value = st.v; render(); });
 document.querySelectorAll("[name=dir]").forEach(r => r.addEventListener("change", () => { st.dir = +r.value; render(); }));
 document.querySelectorAll("[name=view]").forEach(r => r.addEventListener("change", () => { st.view = r.value; if (st.view === "family" && st.sel.length && !st.sel.includes(st.fam)) st.fam = st.sel[0]; render(); }));

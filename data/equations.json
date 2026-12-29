@@ -425,6 +425,85 @@
     "from_30_kph_max_m": 5.5,
     "below_30_kph_max_m": 5.2
    }
+  },
+  "GB Curve Y": {
+   "form": "closed",
+   "t_s": 2.067,
+   "decel_poly": [
+    0.75943,
+    0.00011921,
+    2.0223e-06,
+    -7.4429e-09
+   ],
+   "level_speeds_kph": [
+    32.19,
+    201.17
+   ],
+   "error": {
+    "from_30_kph_max_pct": 1.8,
+    "from_30_kph_mean_pct": 0.36,
+    "from_30_kph_max_m": 5.6,
+    "below_30_kph_max_m": null
+   }
+  },
+  "GB Curve C1": {
+   "form": "closed",
+   "t_s": 1.95,
+   "decel_poly": [
+    0.90424,
+    -0.00023327,
+    4.2768e-06,
+    -1.2339e-08
+   ],
+   "level_speeds_kph": [
+    32.19,
+    201.17
+   ],
+   "error": {
+    "from_30_kph_max_pct": 1.9,
+    "from_30_kph_mean_pct": 0.39,
+    "from_30_kph_max_m": 4.7,
+    "below_30_kph_max_m": null
+   }
+  },
+  "GB Curve C2": {
+   "form": "closed",
+   "t_s": 1.717,
+   "decel_poly": [
+    0.90801,
+    0.00022977,
+    1.6795e-06,
+    -6.9482e-09
+   ],
+   "level_speeds_kph": [
+    32.19,
+    201.17
+   ],
+   "error": {
+    "from_30_kph_max_pct": 1.7,
+    "from_30_kph_mean_pct": 0.37,
+    "from_30_kph_max_m": 4.3,
+    "below_30_kph_max_m": null
+   }
+  },
+  "GB Curve D1": {
+   "form": "closed",
+   "t_s": 0.0,
+   "decel_poly": [
+    1.8323,
+    -0.0073142,
+    1.1489e-05
+   ],
+   "level_speeds_kph": [
+    209.21,
+    300.95
+   ],
+   "error": {
+    "from_30_kph_max_pct": 0.4,
+    "from_30_kph_mean_pct": 0.19,
+    "from_30_kph_max_m": 11.6,
+    "below_30_kph_max_m": null
+   }
   }
  }
 }
