@@ -133,6 +133,14 @@ This is the `stopdist` model. TS 04068 prints decelerations at 1, 45 and 115 km/
 
 The data here follows the printed tables in each case.
 
+## Updating the website
+
+The site is the `docs/` folder, published from the `gh-pages` branch. After committing a change to `docs/` on `main`:
+
+```
+git subtree push --prefix docs origin gh-pages
+```
+
 ## Licence
 
 MIT for the code (see `LICENSE`). The standards belong to their publishers. The website uses the Overpass typeface under the SIL Open Font License.
